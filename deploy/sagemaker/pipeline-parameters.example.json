@@ -1,0 +1,21 @@
+{
+  "DatasetVersion": "YOUR_DATASET_VERSION",
+  "EnableDeployment": false,
+  "EndpointName": "maintenance-prediction-dev",
+  "FrameworkImageUri": "492215442770.dkr.ecr.eu-central-1.amazonaws.com/sagemaker-scikit-learn:1.4-2-cpu-py3",
+  "InferenceInstanceType": "ml.m5.large",
+  "UseServerlessInference": true,
+  "ServerlessMemorySizeMB": 2048,
+  "ServerlessMaxConcurrency": 1,
+  "MinimumPRAUCImprovement": 0.01,
+  "MaximumRecallDrop": 0.02,
+  "ModelGroupName": "maintenance-prediction-dev",
+  "ModelPrefix": "models",
+  "PredictionHorizon": 30,
+  "ProcessedPrefix": "processed",
+  "ProcessingInstanceType": "ml.m5.large",
+  "RawPrefix": "raw",
+  "S3Bucket": "YOUR_BUCKET",
+  "SummaryPrefix": "pipeline-runs",
+  "TrainingInstanceType": "ml.m5.large"
+}

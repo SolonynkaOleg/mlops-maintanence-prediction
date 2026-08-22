@@ -1,0 +1,36 @@
+artifact_path: file:///C:/Users/Oleh/Desktop/UCU/MlOps/coursework-maintanence-predition-light/.pytest-tmp-phase2-final/test_tracking_registers_model_0/mlflow-artifacts/models/m-48f9776942ef4a73a8ff7f29dfab199a/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.12.10
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.9.0
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.15.1
+model_id: m-48f9776942ef4a73a8ff7f29dfab199a
+model_size_bytes: 2502
+model_uuid: m-48f9776942ef4a73a8ff7f29dfab199a
+prompts: null
+run_id: 58094828396d4972b9564c738032ab7a
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "long", "name": "cycle", "required": true}, {"type": "double",
+    "name": "sensor_01", "required": true}, {"type": "double", "name": "sensor_02",
+    "required": true}, {"type": "double", "name": "sensor_03", "required": false}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "int64", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-08-22 20:26:04.820717'

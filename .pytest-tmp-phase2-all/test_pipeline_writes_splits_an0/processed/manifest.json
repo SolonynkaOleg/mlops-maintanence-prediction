@@ -1,0 +1,186 @@
+{
+  "asset_ids": {
+    "simulation": [
+      "train:004"
+    ],
+    "test": [
+      "train:002"
+    ],
+    "train": [
+      "test:001",
+      "test:002",
+      "test:004",
+      "train:001",
+      "train:003",
+      "train:005"
+    ],
+    "validation": [
+      "test:003",
+      "test:005"
+    ]
+  },
+  "class_distribution": {
+    "simulation": {
+      "0": 1,
+      "1": 3
+    },
+    "test": {
+      "0": 1,
+      "1": 3
+    },
+    "train": {
+      "0": 6,
+      "1": 18
+    },
+    "validation": {
+      "0": 2,
+      "1": 6
+    }
+  },
+  "configuration": {
+    "horizon": 2,
+    "random_seed": 17,
+    "split_ratios": {
+      "simulation": 0.1,
+      "test": 0.15,
+      "train": 0.6,
+      "validation": 0.15
+    }
+  },
+  "dataset_version": "6940d7d4c497e36314d304c4b08b1da857c97cf43e4d3c4059ed381ecfdf233b",
+  "row_counts": {
+    "simulation": 4,
+    "test": 4,
+    "train": 24,
+    "validation": 8
+  },
+  "schema": [
+    {
+      "dtype": "int64",
+      "name": "unit_id"
+    },
+    {
+      "dtype": "int64",
+      "name": "cycle"
+    },
+    {
+      "dtype": "float64",
+      "name": "operational_setting_1"
+    },
+    {
+      "dtype": "float64",
+      "name": "operational_setting_2"
+    },
+    {
+      "dtype": "float64",
+      "name": "operational_setting_3"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_01"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_02"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_03"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_04"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_05"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_06"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_07"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_08"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_09"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_10"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_11"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_12"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_13"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_14"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_15"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_16"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_17"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_18"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_19"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_20"
+    },
+    {
+      "dtype": "float64",
+      "name": "sensor_21"
+    },
+    {
+      "dtype": "object",
+      "name": "source_split"
+    },
+    {
+      "dtype": "object",
+      "name": "asset_id"
+    },
+    {
+      "dtype": "int64",
+      "name": "rul"
+    },
+    {
+      "dtype": "int8",
+      "name": "failure_within_horizon"
+    }
+  ],
+  "source_action": "reused",
+  "source_checksum": "83c9bfcf0db17e704df0777d0b8ca73153e5aa9effca7621f1d50719f4162a1e",
+  "source_file_checksums": {
+    "RUL_FD001.txt": "7ab34ee2540f277e589aed3e15c69068e67379011e03b5be197360d9378c3e88",
+    "test_FD001.txt": "1ea04d2e9db192e9e2cd1392049bb9c77859099cf4c223b14d0eb12ef4ccbbcd",
+    "train_FD001.txt": "1ea04d2e9db192e9e2cd1392049bb9c77859099cf4c223b14d0eb12ef4ccbbcd"
+  }
+}

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "maintenance-prediction"
+version = "0.1.0"
+description = "Data preparation for an intelligent maintenance prediction MLOps project"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3>=1.35,<2",
+    "fastapi>=0.115,<1",
+    "joblib>=1.4,<2",
+    "pandas>=2.1,<3",
+    "pyarrow>=17,<25",
+    "psycopg[binary]>=3.2,<4",
+    "scikit-learn>=1.5,<2",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn>=0.34,<1",
+]
+
+[project.scripts]
+maintenance-prediction = "maintenance_prediction.cli:main"
+
+[dependency-groups]
+dev = [
+    { include-group = "tracking" },
+    "httpx>=0.28,<1",
+    "pytest>=8.3,<9",
+]
+eda = [
+    "ipykernel>=6.29,<8",
+    "jupyterlab>=4.3,<5",
+    "matplotlib>=3.9,<4",
+]
+tracking = [
+    "mlflow==3.15.1",
+]
+aws = [
+    "sagemaker>=2.253,<3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: requires explicitly started local infrastructure",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/maintenance_prediction"]

@@ -1,0 +1,1 @@
+{"registered_model_name": "stable-model", "champion": {"version": "1"}, "challenger": {"version": "2"}, "gates": {"pr_auc": {"passed": true}, "recall": {"passed": true}, "artifact": {"passed": true}, "inference": {"passed": true}}, "approved_for_promotion": true, "evaluation_run_id": "evaluation-1"}

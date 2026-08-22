@@ -1,0 +1,1 @@
+{"model_version": "unit-test-v1", "dataset_version": "dataset-test-v1", "prediction_horizon": 30, "feature_list": ["cycle", "sensor_01"], "threshold_selection": {"threshold": 0.6}}

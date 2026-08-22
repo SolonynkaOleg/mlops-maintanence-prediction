@@ -1,0 +1,8 @@
+{
+  "features": [
+    "cycle",
+    "sensor_01",
+    "sensor_02",
+    "sensor_03"
+  ]
+}
