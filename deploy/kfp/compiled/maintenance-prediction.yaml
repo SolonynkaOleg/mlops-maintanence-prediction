@@ -1,0 +1,1067 @@
+# PIPELINE DEFINITION
+# Name: maintenance-prediction-kfp
+# Description: Local C-MAPSS challenger training and governed promotion
+# Inputs:
+#    airflow_run_id: str
+#    dataset_version: str
+#    tuning_enabled: bool [Default: False]
+components:
+  comp-evaluate-component:
+    executorLabel: exec-evaluate-component
+    inputDefinitions:
+      parameters:
+        challenger_version:
+          parameterType: STRING
+        dataset_version:
+          parameterType: STRING
+        run_key:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        approved:
+          parameterType: STRING
+        evaluation_run_id:
+          parameterType: STRING
+        metrics_json:
+          parameterType: STRING
+        report_uri:
+          parameterType: STRING
+  comp-process-dataset-component:
+    executorLabel: exec-process-dataset-component
+    inputDefinitions:
+      parameters:
+        dataset_version:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        objects_json:
+          parameterType: STRING
+        processed_uri:
+          parameterType: STRING
+  comp-promotion-component:
+    executorLabel: exec-promotion-component
+    inputDefinitions:
+      parameters:
+        report_uri:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        champion_version:
+          parameterType: STRING
+        decision:
+          parameterType: STRING
+  comp-resolve-dataset-component:
+    executorLabel: exec-resolve-dataset-component
+    inputDefinitions:
+      parameters:
+        dataset_version:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        dataset_version_output:
+          parameterType: STRING
+        raw_uri:
+          parameterType: STRING
+        verification_json:
+          parameterType: STRING
+  comp-smoke-test-component:
+    executorLabel: exec-smoke-test-component
+    inputDefinitions:
+      parameters:
+        dataset_version:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        result_json:
+          parameterType: STRING
+  comp-summary-component:
+    executorLabel: exec-summary-component
+    inputDefinitions:
+      parameters:
+        airflow_run_id:
+          parameterType: STRING
+        champion_version:
+          parameterType: STRING
+        dataset_version:
+          parameterType: STRING
+        decision:
+          parameterType: STRING
+        evaluation_run_id:
+          parameterType: STRING
+        kfp_run_id:
+          parameterType: STRING
+        metrics_json:
+          parameterType: STRING
+        mlflow_run_id:
+          parameterType: STRING
+        registered_model_version:
+          parameterType: STRING
+        serving_run_id:
+          parameterType: STRING
+        smoke_json:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        summary_uri:
+          parameterType: STRING
+  comp-train-component:
+    executorLabel: exec-train-component
+    inputDefinitions:
+      parameters:
+        dataset_version:
+          parameterType: STRING
+        parameters_json:
+          parameterType: STRING
+        run_key:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        mlflow_run_id:
+          parameterType: STRING
+        model_version:
+          parameterType: STRING
+  comp-tune-component:
+    executorLabel: exec-tune-component
+    inputDefinitions:
+      parameters:
+        dataset_version:
+          parameterType: STRING
+        tuning_enabled:
+          parameterType: BOOLEAN
+    outputDefinitions:
+      parameters:
+        parameters_json:
+          parameterType: STRING
+  comp-verify-serving-component:
+    executorLabel: exec-verify-serving-component
+    inputDefinitions:
+      parameters:
+        champion_version:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        serving_run_id:
+          parameterType: STRING
+        serving_version:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-evaluate-component:
+      container:
+        args:
+        - evaluate
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --run-key
+        - '{{$.inputs.parameters[''run_key'']}}'
+        - --challenger-version
+        - '{{$.inputs.parameters[''challenger_version'']}}'
+        - --report-uri-output
+        - '{{$.outputs.parameters[''report_uri''].output_file}}'
+        - --approved-output
+        - '{{$.outputs.parameters[''approved''].output_file}}'
+        - --evaluation-run-id-output
+        - '{{$.outputs.parameters[''evaluation_run_id''].output_file}}'
+        - --metrics-output
+        - '{{$.outputs.parameters[''metrics_json''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 2.0
+          cpuRequest: 0.5
+          memoryLimit: 3.221225472
+          memoryRequest: 1.073741824
+          resourceCpuLimit: '2'
+          resourceCpuRequest: 500m
+          resourceMemoryLimit: 3Gi
+          resourceMemoryRequest: 1Gi
+    exec-process-dataset-component:
+      container:
+        args:
+        - process
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --processed-uri-output
+        - '{{$.outputs.parameters[''processed_uri''].output_file}}'
+        - --objects-output
+        - '{{$.outputs.parameters[''objects_json''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+    exec-promotion-component:
+      container:
+        args:
+        - promote
+        - --report-uri
+        - '{{$.inputs.parameters[''report_uri'']}}'
+        - --decision-output
+        - '{{$.outputs.parameters[''decision''].output_file}}'
+        - --champion-version-output
+        - '{{$.outputs.parameters[''champion_version''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+    exec-resolve-dataset-component:
+      container:
+        args:
+        - resolve
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --dataset-version-output
+        - '{{$.outputs.parameters[''dataset_version_output''].output_file}}'
+        - --raw-uri-output
+        - '{{$.outputs.parameters[''raw_uri''].output_file}}'
+        - --verification-output
+        - '{{$.outputs.parameters[''verification_json''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+    exec-smoke-test-component:
+      container:
+        args:
+        - smoke-test
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --result-output
+        - '{{$.outputs.parameters[''result_json''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+    exec-summary-component:
+      container:
+        args:
+        - summary
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --airflow-run-id
+        - '{{$.inputs.parameters[''airflow_run_id'']}}'
+        - --kfp-run-id
+        - '{{$.inputs.parameters[''kfp_run_id'']}}'
+        - --mlflow-run-id
+        - '{{$.inputs.parameters[''mlflow_run_id'']}}'
+        - --registered-model-version
+        - '{{$.inputs.parameters[''registered_model_version'']}}'
+        - --evaluation-run-id
+        - '{{$.inputs.parameters[''evaluation_run_id'']}}'
+        - --metrics-json
+        - '{{$.inputs.parameters[''metrics_json'']}}'
+        - --decision
+        - '{{$.inputs.parameters[''decision'']}}'
+        - --champion-version
+        - '{{$.inputs.parameters[''champion_version'']}}'
+        - --serving-run-id
+        - '{{$.inputs.parameters[''serving_run_id'']}}'
+        - --smoke-json
+        - '{{$.inputs.parameters[''smoke_json'']}}'
+        - --summary-uri-output
+        - '{{$.outputs.parameters[''summary_uri''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+    exec-train-component:
+      container:
+        args:
+        - train
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --run-key
+        - '{{$.inputs.parameters[''run_key'']}}'
+        - --parameters-json
+        - '{{$.inputs.parameters[''parameters_json'']}}'
+        - --run-id-output
+        - '{{$.outputs.parameters[''mlflow_run_id''].output_file}}'
+        - --model-version-output
+        - '{{$.outputs.parameters[''model_version''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 2.0
+          cpuRequest: 0.5
+          memoryLimit: 3.221225472
+          memoryRequest: 1.073741824
+          resourceCpuLimit: '2'
+          resourceCpuRequest: 500m
+          resourceMemoryLimit: 3Gi
+          resourceMemoryRequest: 1Gi
+    exec-tune-component:
+      container:
+        args:
+        - tune
+        - --dataset-version
+        - '{{$.inputs.parameters[''dataset_version'']}}'
+        - --enabled
+        - '{{$.inputs.parameters[''tuning_enabled'']}}'
+        - --parameters-output
+        - '{{$.outputs.parameters[''parameters_json''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 2.0
+          cpuRequest: 0.5
+          memoryLimit: 3.221225472
+          memoryRequest: 1.073741824
+          resourceCpuLimit: '2'
+          resourceCpuRequest: 500m
+          resourceMemoryLimit: 3Gi
+          resourceMemoryRequest: 1Gi
+    exec-verify-serving-component:
+      container:
+        args:
+        - verify-serving
+        - --champion-version
+        - '{{$.inputs.parameters[''champion_version'']}}'
+        - --serving-version-output
+        - '{{$.outputs.parameters[''serving_version''].output_file}}'
+        - --serving-run-id-output
+        - '{{$.outputs.parameters[''serving_run_id''].output_file}}'
+        command:
+        - python
+        - -m
+        - maintenance_prediction.kfp_pipeline.component_runner
+        image: maintenance-prediction-kfp:0.1.0
+        resources:
+          cpuLimit: 1.0
+          cpuRequest: 0.1
+          memoryLimit: 1.073741824
+          memoryRequest: 0.268435456
+          resourceCpuLimit: '1'
+          resourceCpuRequest: 100m
+          resourceMemoryLimit: 1Gi
+          resourceMemoryRequest: 256Mi
+pipelineInfo:
+  description: Local C-MAPSS challenger training and governed promotion
+  name: maintenance-prediction-kfp
+root:
+  dag:
+    tasks:
+      evaluate-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate-component
+        dependentTasks:
+        - resolve-dataset-component
+        - train-component
+        inputs:
+          parameters:
+            challenger_version:
+              taskOutputParameter:
+                outputParameterKey: model_version
+                producerTask: train-component
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+            run_key:
+              componentInputParameter: airflow_run_id
+        taskInfo:
+          name: evaluate-component
+      process-dataset-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-process-dataset-component
+        dependentTasks:
+        - resolve-dataset-component
+        inputs:
+          parameters:
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+        taskInfo:
+          name: process-dataset-component
+      promotion-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-promotion-component
+        dependentTasks:
+        - evaluate-component
+        inputs:
+          parameters:
+            report_uri:
+              taskOutputParameter:
+                outputParameterKey: report_uri
+                producerTask: evaluate-component
+        taskInfo:
+          name: promotion-component
+      resolve-dataset-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-resolve-dataset-component
+        inputs:
+          parameters:
+            dataset_version:
+              componentInputParameter: dataset_version
+        taskInfo:
+          name: resolve-dataset-component
+      smoke-test-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-smoke-test-component
+        dependentTasks:
+        - resolve-dataset-component
+        - verify-serving-component
+        inputs:
+          parameters:
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+        taskInfo:
+          name: smoke-test-component
+      summary-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-summary-component
+        dependentTasks:
+        - evaluate-component
+        - promotion-component
+        - resolve-dataset-component
+        - smoke-test-component
+        - train-component
+        - verify-serving-component
+        inputs:
+          parameters:
+            airflow_run_id:
+              componentInputParameter: airflow_run_id
+            champion_version:
+              taskOutputParameter:
+                outputParameterKey: champion_version
+                producerTask: promotion-component
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+            decision:
+              taskOutputParameter:
+                outputParameterKey: decision
+                producerTask: promotion-component
+            evaluation_run_id:
+              taskOutputParameter:
+                outputParameterKey: evaluation_run_id
+                producerTask: evaluate-component
+            kfp_run_id:
+              runtimeValue:
+                constant: '{{$.pipeline_job_uuid}}'
+            metrics_json:
+              taskOutputParameter:
+                outputParameterKey: metrics_json
+                producerTask: evaluate-component
+            mlflow_run_id:
+              taskOutputParameter:
+                outputParameterKey: mlflow_run_id
+                producerTask: train-component
+            registered_model_version:
+              taskOutputParameter:
+                outputParameterKey: model_version
+                producerTask: train-component
+            serving_run_id:
+              taskOutputParameter:
+                outputParameterKey: serving_run_id
+                producerTask: verify-serving-component
+            smoke_json:
+              taskOutputParameter:
+                outputParameterKey: result_json
+                producerTask: smoke-test-component
+        taskInfo:
+          name: summary-component
+      train-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train-component
+        dependentTasks:
+        - resolve-dataset-component
+        - tune-component
+        inputs:
+          parameters:
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+            parameters_json:
+              taskOutputParameter:
+                outputParameterKey: parameters_json
+                producerTask: tune-component
+            run_key:
+              componentInputParameter: airflow_run_id
+        taskInfo:
+          name: train-component
+      tune-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-tune-component
+        dependentTasks:
+        - process-dataset-component
+        - resolve-dataset-component
+        inputs:
+          parameters:
+            dataset_version:
+              taskOutputParameter:
+                outputParameterKey: dataset_version_output
+                producerTask: resolve-dataset-component
+            tuning_enabled:
+              componentInputParameter: tuning_enabled
+        taskInfo:
+          name: tune-component
+      verify-serving-component:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-verify-serving-component
+        dependentTasks:
+        - promotion-component
+        inputs:
+          parameters:
+            champion_version:
+              taskOutputParameter:
+                outputParameterKey: champion_version
+                producerTask: promotion-component
+        taskInfo:
+          name: verify-serving-component
+  inputDefinitions:
+    parameters:
+      airflow_run_id:
+        parameterType: STRING
+      dataset_version:
+        parameterType: STRING
+      tuning_enabled:
+        defaultValue: false
+        isOptional: true
+        parameterType: BOOLEAN
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.16.1
+---
+platforms:
+  kubernetes:
+    deploymentSpec:
+      executors:
+        exec-evaluate-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-process-dataset-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-promotion-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-resolve-dataset-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-smoke-test-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-summary-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-train-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-tune-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets
+        exec-verify-serving-component:
+          configMapAsEnv:
+          - configMapName: maintenance-runtime
+            configMapNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime
+            keyToEnv:
+            - configMapKey: s3-endpoint-url
+              envVar: S3_ENDPOINT_URL
+            - configMapKey: s3-bucket
+              envVar: S3_BUCKET
+            - configMapKey: s3-region
+              envVar: S3_REGION
+            - configMapKey: mlflow-tracking-uri
+              envVar: MLFLOW_TRACKING_URI
+            - configMapKey: mlflow-experiment-name
+              envVar: MLFLOW_EXPERIMENT_NAME
+            - configMapKey: mlflow-registered-model-name
+              envVar: MLFLOW_REGISTERED_MODEL_NAME
+            - configMapKey: prediction-api-url
+              envVar: PREDICTION_API_URL
+            - configMapKey: prediction-horizon
+              envVar: CMAPSS_HORIZON
+            - configMapKey: train-ratio
+              envVar: CMAPSS_TRAIN_RATIO
+            - configMapKey: validation-ratio
+              envVar: CMAPSS_VALIDATION_RATIO
+            - configMapKey: test-ratio
+              envVar: CMAPSS_TEST_RATIO
+            - configMapKey: simulation-ratio
+              envVar: CMAPSS_SIMULATION_RATIO
+            - configMapKey: random-seed
+              envVar: CMAPSS_RANDOM_SEED
+            - configMapKey: minimum-pr-auc-improvement
+              envVar: PROMOTION_MIN_PR_AUC_IMPROVEMENT
+            - configMapKey: maximum-recall-drop
+              envVar: PROMOTION_MAX_RECALL_DROP
+            - configMapKey: serving-refresh-timeout-seconds
+              envVar: SERVING_REFRESH_TIMEOUT_SECONDS
+            optional: false
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: S3_ACCESS_KEY
+              secretKey: access-key
+            - envVar: S3_SECRET_KEY
+              secretKey: secret-key
+            optional: false
+            secretName: maintenance-runtime-secrets
+            secretNameParameter:
+              runtimeValue:
+                constant: maintenance-runtime-secrets

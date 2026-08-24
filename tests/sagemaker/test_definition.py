@@ -68,6 +68,15 @@ def test_local_mode_rejects_unsupported_tuning() -> None:
         SageMakerPipelineConfig(role_arn=ROLE, local_mode=True, enable_tuning=True)
 
 
+@pytest.mark.parametrize(
+    "field",
+    ["processing_max_runtime_seconds", "training_max_runtime_seconds"],
+)
+def test_job_runtime_limits_must_be_positive(field: str) -> None:
+    with pytest.raises(ValueError, match=f"{field} must be positive"):
+        SageMakerPipelineConfig(role_arn=ROLE, **{field: 0})
+
+
 def test_condition_logic_matches_promotion_boundaries() -> None:
     accepted = promotion_gate_result(
         champion_pr_auc=0.60,
@@ -129,6 +138,13 @@ def test_generated_pipeline_definition_is_offline_and_well_formed(monkeypatch: p
         "ApplyPromotionGates",
         "DeployWhenEnabled",
     } <= names
+    steps = {step["Name"]: step for step in definition["Steps"]}
+    assert steps["ValidateAndPrepare"]["Arguments"]["StoppingCondition"] == {
+        "MaxRuntimeInSeconds": 1200
+    }
+    assert steps["TrainChallenger"]["Arguments"]["StoppingCondition"] == {
+        "MaxRuntimeInSeconds": 1200
+    }
     conditions = {step["Name"]: step for step in definition["Steps"] if step["Type"] == "Condition"}
     promotion = conditions["ApplyPromotionGates"]["Arguments"]
     assert len(promotion["Conditions"]) == 4
@@ -139,6 +155,9 @@ def test_generated_pipeline_definition_is_offline_and_well_formed(monkeypatch: p
         "environment",
     }
     deployment = conditions["DeployWhenEnabled"]["Arguments"]
+    assert "ApplyPromotionGates" not in conditions["DeployWhenEnabled"].get(
+        "DependsOn", []
+    )
     assert deployment["Conditions"][-1]["LeftValue"] == {
         "Get": "Parameters.EnableDeployment"
     }

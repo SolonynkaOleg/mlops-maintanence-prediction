@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeflow
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: privileged
+    pod-security.kubernetes.io/warn: privileged
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-local
+  namespace: kubeflow
+spec:
+  type: ExternalName
+  externalName: host.docker.internal
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow-local
+  namespace: kubeflow
+spec:
+  type: ExternalName
+  externalName: host.docker.internal
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prediction-api-local
+  namespace: kubeflow
+spec:
+  type: ExternalName
+  externalName: host.docker.internal
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-pipeline-ui-nodeport
+  namespace: kubeflow
+spec:
+  type: NodePort
+  selector:
+    app: ml-pipeline-ui
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      nodePort: 30080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-pipeline-api-nodeport
+  namespace: kubeflow
+spec:
+  type: NodePort
+  selector:
+    app: ml-pipeline
+  ports:
+    - name: http
+      port: 8888
+      targetPort: 8888
+      nodePort: 30081
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maintenance-runtime
+  namespace: kubeflow
+data:
+  s3-endpoint-url: http://minio-local.kubeflow.svc.cluster.local:9000
+  s3-bucket: maintenance-data
+  s3-region: us-east-1
+  mlflow-tracking-uri: http://mlflow-local.kubeflow.svc.cluster.local:5000
+  mlflow-experiment-name: failure-prediction
+  mlflow-registered-model-name: maintenance-failure-baseline
+  prediction-api-url: http://prediction-api-local.kubeflow.svc.cluster.local:8000
+  prediction-horizon: "30"
+  train-ratio: "0.60"
+  validation-ratio: "0.15"
+  test-ratio: "0.15"
+  simulation-ratio: "0.10"
+  random-seed: "42"
+  minimum-pr-auc-improvement: "0.01"
+  maximum-recall-drop: "0.02"
+  serving-refresh-timeout-seconds: "180"

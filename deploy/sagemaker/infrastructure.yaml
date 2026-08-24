@@ -118,10 +118,14 @@ Resources:
                   - sagemaker:CreateHyperParameterTuningJob
                   - sagemaker:DescribeHyperParameterTuningJob
                   - sagemaker:StopHyperParameterTuningJob
+                  - sagemaker:AddTags
                 Resource:
                   - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:processing-job/${ProjectName}-*"
+                  - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:processing-job/pipelines-*"
                   - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:training-job/${ProjectName}-*"
+                  - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:training-job/pipelines-*"
                   - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:hyper-parameter-tuning-job/${ProjectName}-*"
+                  - !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:hyper-parameter-tuning-job/pipelines-*"
               - Sid: ModelRegistryReadWrite
                 Effect: Allow
                 Action:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from airflow.sdk import dag, task
+from airflow.sdk import dag, get_current_context, task
 
 from maintenance_prediction.orchestration.ingestion import (
     IngestionConfig,
@@ -14,6 +14,7 @@ from maintenance_prediction.orchestration.ingestion import (
     upload_processed_artifacts,
     validate_uploaded_objects,
 )
+from maintenance_prediction.kfp_pipeline.trigger import trigger_kfp_pipeline
 
 
 @dag(
@@ -52,7 +53,18 @@ def cmapss_dataset_ingestion():
     source = ingest_source()
     prepared = prepare(source)
     uploaded = upload(prepared)
-    validate(source, uploaded)
+    validated = validate(source, uploaded)
+
+    @task
+    def trigger_kubeflow(validation: dict[str, object]) -> dict[str, str]:
+        context = get_current_context()
+        return trigger_kfp_pipeline(
+            str(validation["dataset_version"]),
+            str(context["run_id"]),
+            storage_from_env(),
+        )
+
+    trigger_kubeflow(validated)
 
 
 cmapss_dataset_ingestion()

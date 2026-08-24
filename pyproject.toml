@@ -40,6 +40,12 @@ tracking = [
 aws = [
     "sagemaker>=2.253,<3",
 ]
+kfp = [
+    "kfp==2.16.1",
+    "kfp-kubernetes==2.16.1",
+    "kfp-pipeline-spec==2.16.1",
+    "kfp-server-api==2.16.1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

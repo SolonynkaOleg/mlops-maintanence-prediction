@@ -581,6 +581,164 @@ docker compose run --rm --entrypoint /bin/sh minio-init -c `
   'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc find "local/$S3_BUCKET/pipeline-runs" --name summary.json'
 ```
 
+## Local Kubeflow Pipelines coursework demo
+
+Kubeflow is an additional **local** orchestrator. It does not replace Airflow,
+MinIO, MLflow, PostgreSQL, or FastAPI. Airflow remains responsible for source
+data gathering and immutable ingestion; after validation it submits one KFP v2
+run for the dataset/Airflow-run pair.
+
+```text
+Airflow ingestion
+  -> raw/<dataset-version>/ in MinIO
+  -> idempotent KFP submission
+       -> resolve and checksum raw data
+       -> process/split with the existing preparation module
+       -> optional small validation-only parameter search
+       -> train and register Random Forest challenger in MLflow
+       -> compare champion/challenger on untouched test.parquet
+       -> promote or reject using existing gates
+       -> verify FastAPI champion and run inference smoke test
+       -> pipeline-runs/<dataset-version>/<run>/summary.json in MinIO
+```
+
+The `simulation.parquet` split is stored but is never passed to training,
+threshold selection, or promotion evaluation. KFP task inputs contain only
+dataset versions, object URIs, run IDs, and small JSON parameters.
+
+### Local prerequisites and pinned versions
+
+- Windows PowerShell 5.1 or newer;
+- Docker Desktop with Linux containers and at least 10 GB memory recommended;
+- `kubectl` (tested with 1.32);
+- `uv`;
+- `kind v0.31.0` (the setup script installs and checksum-verifies it under
+  `.tools/` when missing);
+- KFP Standalone development manifests `2.16.0`;
+- KFP SDK, Kubernetes plugin, pipeline spec, and server API `2.16.1`;
+- component image `maintenance-prediction-kfp:0.1.0`.
+
+The dedicated cluster is always named `mlops-kfp`. Its kubeconfig is stored at
+`artifacts/kfp/kubeconfig`; commands never rely on or modify the current global
+Kubernetes context.
+
+### Setup and run
+
+Copy `.env.example` to `.env` if custom local credentials are required. Never
+commit `.env`. Then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\kfp_local.ps1 setup
+powershell -ExecutionPolicy Bypass -File scripts\kfp_local.ps1 run
+```
+
+`setup` builds/starts Compose, creates only `mlops-kfp`, installs KFP
+Standalone, creates runtime ConfigMap/Secret, builds the versioned component
+image, loads it into kind, and waits for required deployments. `run` triggers
+`cmapss_dataset_ingestion`; its final `trigger_kubeflow` task submits KFP.
+A valid challenger rejection is a successful KFP run.
+
+Check status without changing resources:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\kfp_local.ps1 status
+docker compose exec airflow-scheduler airflow dags list-runs -d cmapss_dataset_ingestion
+kubectl --kubeconfig artifacts\kfp\kubeconfig get workflows,pods -n kubeflow
+```
+
+The compiled, version-controlled KFP v2 contract is
+`deploy/kfp/compiled/maintenance-prediction.yaml`. Recompile it after graph
+changes with:
+
+```powershell
+uv run --group kfp python scripts/compile_kfp_pipeline.py
+```
+
+### Local UIs and networking
+
+- Airflow: `http://localhost:8080`
+- Kubeflow Pipelines: `http://localhost:8081`
+- KFP API: `http://localhost:8888`
+- MLflow: `http://localhost:5000`
+- MinIO console: `http://localhost:9001`
+- load-balanced FastAPI: `http://localhost:8000/docs`
+
+The kind node maps fixed NodePorts only in `mlops-kfp`. KFP pods reach Compose
+through Kubernetes `ExternalName` services resolving `host.docker.internal`:
+`minio-local`, `mlflow-local`, and `prediction-api-local`. Credentials are
+in the runtime-only `maintenance-runtime-secrets` Secret and are never embedded
+in the compiled YAML.
+
+Optional fallback port-forwards (using alternate ports so they do not conflict
+with the normal mappings):
+
+```powershell
+kubectl --kubeconfig artifacts\kfp\kubeconfig -n kubeflow port-forward svc/ml-pipeline-ui 18081:80
+kubectl --kubeconfig artifacts\kfp\kubeconfig -n kubeflow port-forward svc/ml-pipeline 18888:8888
+```
+
+### Verify the demonstration
+
+In MinIO, inspect:
+
+```text
+raw/<dataset-version>/...
+processed/<dataset-version>/train.parquet
+processed/<dataset-version>/validation.parquet
+processed/<dataset-version>/test.parquet
+processed/<dataset-version>/simulation.parquet
+processed/<dataset-version>/manifest.json
+kfp-triggers/<dataset-version>/<airflow-run>/trigger.json
+pipeline-runs/<dataset-version>/<airflow-run>/evaluation.json
+pipeline-runs/<dataset-version>/<airflow-run>/summary.json
+mlflow-artifacts/...
+```
+
+In MLflow, open experiment `failure-prediction`, inspect the challenger run,
+evaluation report, model artifact, and registered model
+`maintenance-failure-baseline`. Verify the `challenger` and `champion` aliases.
+Finally compare `/model-info` with the `champion` alias and call `/predict`.
+
+Coursework presentation checklist:
+
+- Airflow: successful immutable ingestion and `trigger_kubeflow` task;
+- Kubeflow: all component tasks and a `Succeeded` run;
+- MinIO: raw/processed artifacts, trigger marker, evaluation, final summary;
+- MLflow: parameters, row/asset metrics, model artifact, registered candidate,
+  gates, and aliases;
+- FastAPI: ready state, champion version in `/model-info`, successful `/predict`.
+
+### Troubleshooting and cleanup
+
+- If Docker builds report transient PyPI DNS failures, verify Docker Desktop DNS
+  and retry only after connectivity returns.
+- The upstream dev `proxy-agent` is GCE-specific and cannot register against
+  `metadata.google.internal`; setup intentionally scales it to zero because UI
+  and API use local NodePorts.
+- If metadata-grpc started before MySQL, rerun `setup`; it waits for MySQL and
+  restarts only that deployment.
+- If a component shows `ImagePullBackOff`, rebuild/load it with
+  `docker build -f Dockerfile.kfp -t maintenance-prediction-kfp:0.1.0 .` and
+  `.\.tools\kind.exe load docker-image maintenance-prediction-kfp:0.1.0 --name mlops-kfp`.
+- Use `kubectl --kubeconfig artifacts\kfp\kubeconfig logs -n kubeflow <pod> -c main`
+  for component errors.
+
+Delete only the dedicated Kubeflow cluster; Compose data is preserved:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\kfp_local.ps1 cleanup
+```
+
+Stop Compose without deleting its persistent data:
+
+```powershell
+docker compose down
+```
+
+Only when intentional, delete project Compose volumes with
+`docker compose down --volumes`. Neither cleanup command touches another
+Kubernetes cluster.
+
 ## Optional AWS SageMaker Pipelines target
 
 AWS is an additional deployment target. The local Airflow, MinIO, MLflow,
@@ -668,9 +826,14 @@ are excluded and `artifacts/sagemaker/` is ignored by Git:
 
 ```powershell
 uv run --group aws python scripts/sagemaker_pipeline.py package-code
-$CODE_URI = "s3://$BUCKET/code/$DATASET_VERSION/sourcedir.tar.gz"
+$CODE_SHA = (Get-FileHash artifacts/sagemaker/sourcedir.tar.gz -Algorithm SHA256).Hash.ToLowerInvariant()
+$CODE_URI = "s3://$BUCKET/code/$DATASET_VERSION/$CODE_SHA/sourcedir.tar.gz"
 aws s3 cp artifacts/sagemaker/sourcedir.tar.gz $CODE_URI --profile $PROFILE --region $REGION
 ```
+
+The checksum-addressed code prefix is immutable: an identical rerun reuses the
+same object, while changed source code receives a new key without overwriting a
+previous pipeline bundle.
 
 `FrameworkImageUri` is a pipeline parameter because AWS-managed ECR account IDs
 are region-specific. For `eu-central-1`, the current scikit-learn 1.4 example is:
@@ -771,6 +934,20 @@ concurrency; the real-time fallback remains billable continuously until
 deleted. S3 objects, versioned noncurrent objects, CloudWatch logs, and model
 artifacts can incur smaller charges. Check current regional AWS pricing and
 service quotas before approval.
+
+If a new AWS account fails before creating the first job with an account-level
+limit of `0 Instances`, inspect the Frankfurt quotas:
+
+```powershell
+aws service-quotas get-service-quota --service-code sagemaker --quota-code L-8541302D --profile $PROFILE --region $REGION
+aws service-quotas get-service-quota --service-code sagemaker --quota-code L-611FA074 --profile $PROFILE --region $REGION
+```
+
+`L-8541302D` is the `ml.m5.large` processing-job quota and `L-611FA074` is
+the corresponding training-job quota. Request a value of `1` for both through
+Service Quotas before rerunning the pipeline. A quota request does not launch a
+job; wait until both requests show `APPROVED` before starting another paid
+execution.
 
 Delete the exact endpoint first. Inspect names before deleting configurations or
 models so an older rollback target is not removed accidentally:

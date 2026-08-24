@@ -134,6 +134,7 @@ def build_pipeline(
         sagemaker_session=pipeline_session,
         tags=config.resource_tags,
         base_job_name=f"{config.pipeline_name}-processing",
+        max_runtime_in_seconds=config.processing_max_runtime_seconds,
     )
 
     def processing_run(
@@ -199,6 +200,7 @@ def build_pipeline(
         sagemaker_session=pipeline_session,
         tags=config.resource_tags,
         base_job_name=f"{config.pipeline_name}-train",
+        max_run=config.training_max_runtime_seconds,
         hyperparameters={
             "sagemaker_program": "train.py",
             "sagemaker_submit_directory": code_uri,
@@ -451,7 +453,6 @@ def build_pipeline(
         ],
         if_steps=[deploy_step, smoke_step],
         else_steps=[],
-        depends_on=[promotion_step],
     )
 
     pipeline = Pipeline(

@@ -42,12 +42,17 @@ x-airflow-common: &airflow-common
     HYPERPARAM_SEARCH_N_ESTIMATORS: ${HYPERPARAM_SEARCH_N_ESTIMATORS:-150,300}
     HYPERPARAM_SEARCH_MIN_SAMPLES_LEAF: ${HYPERPARAM_SEARCH_MIN_SAMPLES_LEAF:-2,4}
     SERVING_REFRESH_TIMEOUT_SECONDS: ${SERVING_REFRESH_TIMEOUT_SECONDS:-120}
+    KFP_ENDPOINT: http://host.docker.internal:8888
+    KFP_PIPELINE_PACKAGE: /opt/airflow/kfp/maintenance-prediction.yaml
+    KFP_EXPERIMENT_NAME: ${KFP_EXPERIMENT_NAME:-maintenance-prediction}
+    KFP_TUNING_ENABLED: ${KFP_TUNING_ENABLED:-false}
   user: "${AIRFLOW_UID:-50000}:0"
   volumes:
     - ./dags:/opt/airflow/dags:ro
     - airflow_logs:/opt/airflow/logs
     - airflow_config:/opt/airflow/config
     - pipeline_work:/opt/airflow/work
+    - ./deploy/kfp/compiled:/opt/airflow/kfp:ro
 
 services:
   postgres:
@@ -148,7 +153,7 @@ services:
       - --artifacts-destination
       - ${MLFLOW_ARTIFACT_ROOT:-s3://maintenance-data/mlflow-artifacts}
       - --allowed-hosts
-      - mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+      - mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,mlflow-local,mlflow-local:5000,mlflow-local.kubeflow.svc.cluster.local,mlflow-local.kubeflow.svc.cluster.local:5000,host.docker.internal,host.docker.internal:5000
     ports:
       - "5000:5000"
     healthcheck:

@@ -21,3 +21,12 @@ def test_iam_scope_does_not_use_administrator_managed_policy() -> None:
     assert "AmazonSageMakerFullAccess" not in template
     assert "PassOnlyThisRole" in template
     assert "${PipelineBucket.Arn}/raw/*" in template
+
+
+def test_execution_role_can_tag_pipeline_generated_jobs() -> None:
+    template = Path("deploy/sagemaker/infrastructure.yaml").read_text(encoding="utf-8")
+
+    assert "sagemaker:AddTags" in template
+    assert "processing-job/pipelines-*" in template
+    assert "training-job/pipelines-*" in template
+    assert "hyper-parameter-tuning-job/pipelines-*" in template

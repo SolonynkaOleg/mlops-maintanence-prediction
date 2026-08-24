@@ -24,6 +24,8 @@ class SageMakerPipelineConfig:
     enable_tuning: bool = False
     tuning_max_jobs: int = 4
     tuning_parallel_jobs: int = 2
+    processing_max_runtime_seconds: int = 1200
+    training_max_runtime_seconds: int = 1200
     local_mode: bool = False
     tags: dict[str, str] = field(default_factory=dict)
 
@@ -45,6 +47,10 @@ class SageMakerPipelineConfig:
             raise ValueError("tuning job counts must be positive")
         if self.tuning_parallel_jobs > self.tuning_max_jobs:
             raise ValueError("tuning_parallel_jobs cannot exceed tuning_max_jobs")
+        if self.processing_max_runtime_seconds <= 0:
+            raise ValueError("processing_max_runtime_seconds must be positive")
+        if self.training_max_runtime_seconds <= 0:
+            raise ValueError("training_max_runtime_seconds must be positive")
         if self.local_mode and self.enable_tuning:
             raise ValueError("SageMaker Pipeline Local Mode does not support TuningStep")
 
@@ -142,7 +148,7 @@ class SageMakerPipelineConfig:
             {
                 "name": "DeployWhenEnabled",
                 "type": "Condition",
-                "depends_on": ["ApplyPromotionGates"],
+                "depends_on": ["EvaluateAndCompare"],
                 "if_steps": ["DeployEndpoint", "SmokeTestEndpoint"],
                 "else_steps": [],
             },

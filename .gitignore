@@ -2,11 +2,15 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .test-tmp*/
+.pytest-tmp*/
 .venv/
 .venv*/
+.tools/
 .coverage
 .env
 airflow/logs/
+kfp-port-forward*.log
+artifacts/kfp/kubeconfig
 
 data/raw/*
 data/processed/*
